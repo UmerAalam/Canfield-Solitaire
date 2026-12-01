@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b1a55" />
+    <meta
+      name="description"
+      content="Classic Klondike Solitaire in royal blue. Hints, undo, statistics and a saved deal."
+    />
+    <title>Classic Solitaire — FOG</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="vendor/fonts/baloo-2-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="vendor/fonts/fraunces-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="assets/fog/processed/felt.webp" as="image" />
+    <link rel="preload" href="assets/fog/processed/card-back.webp" as="image" />
+    <link rel="preload" href="assets/fog/processed/cards.webp" as="image" />
+    <link rel="preload" href="assets/fog/processed/game-icon.webp" as="image" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/motion.js" defer></script>
+    <script type="module" src="src/app.js"></script>
+  </head>
+  <body data-screen="preloader">
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3b8" />
+          <stop offset=".34" stop-color="#ffd455" />
+          <stop offset=".68" stop-color="#d99612" />
+          <stop offset="1" stop-color="#ffe9a3" />
+        </linearGradient>
+        <radialGradient id="gem" cx=".35" cy=".28" r=".8">
+          <stop offset="0" stop-color="#eafffb" />
+          <stop offset=".35" stop-color="#6ff2d2" />
+          <stop offset="1" stop-color="#118a72" />
+        </radialGradient>
+      </defs>
+
+      <symbol
+        id="icon-back"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </symbol>
+
+      <symbol
+        id="icon-help"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <path d="M12 17h.01" />
+      </symbol>
+
+      <symbol
+        id="icon-star"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"
+        />
+      </symbol>
+
+      <symbol
+        id="icon-clock"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+
+      <symbol
+        id="icon-fan"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"
+        />
+        <path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805" />
+        <path
+          d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"
+        />
+      </symbol>
+
+      <symbol
+        id="icon-recycle"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+      </symbol>
+
+      <symbol
+        id="icon-cards"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M14.832 8.445a1 1 0 0 0-1.589-.098l-2.075 3.098a1 1 0 0 0 0 1.11l2 3a1 1 0 0 0 1.664 0l2-3a1 1 0 0 0 0-1.11z"
+        />
+        <path d="m7.18 20.827-5-11a2 2 0 0 1 .993-2.647L7 5.44" />
+        <rect x="7" y="2" width="14" height="20" rx="2" />
+      </symbol>
+
+      <symbol
+        id="icon-gear"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+
+      <symbol
+        id="icon-bulb"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+        />
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+      </symbol>
+
+      <symbol
+        id="icon-undo"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+      </symbol>
+
+      <symbol id="icon-spade" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 2.4c-1.3 2.8-4 5.1-6 7.2-2 2-2.9 4-2.5 5.9.4 2 2 3.4 4.1 3.4.9 0 1.7-.3 2.3-.8-.1 1.7-.6 3.1-1.6 4.3.9-.2 1.7-.4 2.5-.4s1.6.2 2.5.4c-1-1.2-1.5-2.6-1.6-4.3.6.5 1.4.8 2.3.8 2.1 0 3.7-1.4 4.1-3.4.4-1.9-.5-3.9-2.5-5.9-2-2.1-4.7-4.4-6-7.2Z"
+        />
+      </symbol>
+
+      <symbol id="icon-sparkle" viewBox="0 0 24 24">
+        <path d="M12 2c.9 5.6 4.4 9.1 10 10-5.6.9-9.1 4.4-10 10-.9-5.6-4.4-9.1-10-10 5.6-.9 9.1-4.4 10-10Z" fill="currentColor" />
+      </symbol>
+    </svg>
+
+    <div class="screen preloader" id="preloader" aria-label="Loading Classic Solitaire">
+      <div class="preloader__content">
+        <div class="logo logo--preloader" aria-hidden="true">
+          <img src="assets/fog/processed/game-icon.webp" alt="" draggable="false" />
+        </div>
+
+        <div
+          class="loader"
+          id="preloader-bar"
+          role="progressbar"
+          aria-label="Loading"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <span class="loader__track"><span class="loader__fill" id="preloader-fill"></span></span>
+        </div>
+
+        <p class="preloader__status" id="preloader-status">Loading&hellip;</p>
+      </div>
+
+      <p class="version">v1.1.0 Classic Solitaire FOG Copyright</p>
+    </div>
+
+    <section class="screen home" id="home" aria-label="Main menu" hidden>
+      <div class="home__cards" aria-hidden="true">
+        <div class="home-card home-card--tl" style="--tilt: -14deg">
+          <div class="card__face card__face--front" style="background-position: 100% 66.6667%"></div>
+        </div>
+        <div class="home-card home-card--tr" style="--tilt: 12deg">
+          <div class="card__face card__face--back"></div>
+        </div>
+        <div class="home-card home-card--bl" style="--tilt: 10deg">
+          <div class="card__face card__face--back"></div>
+        </div>
+        <div class="home-card home-card--br" style="--tilt: -12deg">
+          <div class="card__face card__face--front" style="background-position: 91.6667% 33.3333%"></div>
+        </div>
+      </div>
+
+      <div class="menu">
+        <div class="logo logo--menu">
+          <img src="assets/fog/processed/game-icon.webp" alt="Classic Solitaire" draggable="false" />
+        </div>
+
+        <div class="menu__primary">
+          <button type="button" class="art-btn art-btn--start" id="start-game">
+            <img src="assets/fog/processed/menu-start.webp" alt="" draggable="false" />
+            <span class="sr-only">Start game</span>
+          </button>
+          <button type="button" class="menu__continue" id="home-continue" hidden>
+            Continue
+          </button>
+        </div>
+
+        <nav class="menu__actions" aria-label="Table menu">
+          <button type="button" class="art-btn" id="home-stats">
+            <img src="assets/fog/processed/menu-stats.webp" alt="Statistics" draggable="false" />
+          </button>
+          <button type="button" class="art-btn" id="home-settings">
+            <img src="assets/fog/processed/menu-settings.webp" alt="Settings" draggable="false" />
+          </button>
+          <button type="button" class="art-btn" id="home-rules">
+            <img src="assets/fog/processed/menu-rules.webp" alt="How to Play" draggable="false" />
+          </button>
+          <button type="button" class="art-btn" id="home-quit">
+            <img src="assets/fog/processed/menu-quit.webp" alt="Quit" draggable="false" />
+          </button>
+        </nav>
+      </div>
+
+      <button type="button" class="version version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.1.0 Classic Solitaire FOG Copyright</button>
+    </section>
+
+    <aside class="release-notes" id="release-notes" popover aria-labelledby="release-notes-title">
+      <h2 id="release-notes-title">Release notes <span>v1.1.0</span></h2>
+      <ul id="release-notes-list"></ul>
+    </aside>
+
+    <div class="app" id="game" hidden>
+      <header class="hud">
+        <div class="hud__side">
+          <button type="button" class="hud__round" id="menu" title="Main menu" aria-label="Main menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-back" /></svg>
+          </button>
+          <button type="button" class="hud__round" id="help" title="How to play" aria-label="How to play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help" /></svg>
+          </button>
+        </div>
+
+        <dl class="hud__stats" aria-label="Game statistics">
+          <div class="stat">
+            <svg class="stat__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-star" /></svg>
+            <dt>Score</dt>
+            <dd id="score">0</dd>
+          </div>
+          <div class="stat">
+            <svg class="stat__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-clock" /></svg>
+            <dt>Time</dt>
+            <dd id="time">0:00</dd>
+          </div>
+          <div class="stat stat--moves">
+            <svg class="stat__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-fan" /></svg>
+            <dt>Moves</dt>
+            <dd id="moves">0</dd>
+          </div>
+        </dl>
+
+        <div class="hud__side hud__side--right" aria-hidden="true"></div>
+      </header>
+
+      <main class="table" id="table" aria-label="Solitaire table">
+        <div class="table__top">
+          <div
+            class="pile pile--stock"
+            id="stock"
+            data-drop="stock"
+            role="button"
+            tabindex="0"
+            aria-label="Stock pile, click to draw"
+          >
+            <span class="stock__passes" id="stock-passes" hidden aria-hidden="true">
+              <svg viewBox="0 0 24 24"><use href="#icon-recycle" /></svg>
+              <span id="stock-passes-count">1/3</span>
+            </span>
+          </div>
+          <div class="pile pile--waste" id="waste" data-drop="waste" aria-label="Waste pile"></div>
+          <div class="table__spacer" aria-hidden="true"></div>
+          <div
+            class="pile pile--foundation foundation"
+            data-drop="foundation"
+            data-index="0"
+            aria-label="Foundation 1"
+          ></div>
+          <div
+            class="pile pile--foundation foundation"
+            data-drop="foundation"
+            data-index="1"
+            aria-label="Foundation 2"
+          ></div>
+          <div
+            class="pile pile--foundation foundation"
+            data-drop="foundation"
+            data-index="2"
+            aria-label="Foundation 3"
+          ></div>
+          <div
+            class="pile pile--foundation foundation"
+            data-drop="foundation"
+            data-index="3"
+            aria-label="Foundation 4"
+          ></div>
+        </div>
+
+        <div class="table__tableau" id="tableau">
+          <div class="column" data-drop="tableau" data-col="0" aria-label="Column 1"></div>
+          <div class="column" data-drop="tableau" data-col="1" aria-label="Column 2"></div>
+          <div class="column" data-drop="tableau" data-col="2" aria-label="Column 3"></div>
+          <div class="column" data-drop="tableau" data-col="3" aria-label="Column 4"></div>
+          <div class="column" data-drop="tableau" data-col="4" aria-label="Column 5"></div>
+          <div class="column" data-drop="tableau" data-col="5" aria-label="Column 6"></div>
+          <div class="column" data-drop="tableau" data-col="6" aria-label="Column 7"></div>
+        </div>
+
+        <p class="table__hint">
+          Drag cards to move &middot; Double-click or double-tap to send a card home
+        </p>
+      </main>
+
+      <div class="dock-row">
+        <button type="button" class="finish-btn" id="auto-finish" disabled>Finish</button>
+        <nav class="dock" aria-label="Game actions">
+          <button type="button" class="dock__item" id="new-game">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cards" /></svg>
+            <span>New</span>
+          </button>
+          <button type="button" class="dock__item" id="game-settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-gear" /></svg>
+            <span>Setting</span>
+          </button>
+          <button type="button" class="dock__item" id="hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-bulb" /></svg>
+            <span>Hint</span>
+          </button>
+          <button type="button" class="dock__item" id="undo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-undo" /></svg>
+            <span>Undo</span>
+          </button>
+        </nav>
+      </div>
+
+      <button type="button" class="version version--game version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.1.0 Classic Solitaire FOG Copyright</button>
+    </div>
+
+    <div class="drag-layer" id="drag-layer" aria-hidden="true"></div>
+
+    <div class="win" id="win" hidden>
+      <div class="win__panel win-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <header class="panel__head">
+          <h2 id="win-title" class="panel__title">You win!</h2>
+        </header>
+        <div class="win__body panel__body">
+          <div class="win__seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><use href="#icon-spade" /></svg>
+          </div>
+          <p class="win__sub">Every card found its home.</p>
+          <dl class="win__stats">
+            <div><dt>Score</dt><dd id="win-score">0</dd></div>
+            <div><dt>Time</dt><dd id="win-time">0:00</dd></div>
+            <div><dt>Moves</dt><dd id="win-moves">0</dd></div>
+          </dl>
+          <div class="modal__actions">
+            <button type="button" class="btn btn--primary" id="win-new-game">Play again</button>
+          </div>
+        </div>
+        <button type="button" class="art-panel__back" id="win-home" aria-label="Back to main menu">Back</button>
+      </div>
+    </div>
+
+    <div class="win modal" id="stats" hidden>
+      <div class="win__panel modal-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+        <header class="panel__head">
+          <h2 id="stats-title" class="panel__title">Statistics</h2>
+        </header>
+        <div class="panel__body">
+          <p class="panel__sub">Every deal tells a story.</p>
+          <dl class="stats-grid">
+            <div class="stats-tile"><dt>Games played</dt><dd id="stat-played">0</dd></div>
+            <div class="stats-tile"><dt>Games won</dt><dd id="stat-won">0</dd></div>
+            <div class="stats-tile"><dt>Win rate</dt><dd id="stat-rate">—</dd></div>
+            <div class="stats-tile"><dt>Best time</dt><dd id="stat-best">—</dd></div>
+            <div class="stats-tile"><dt>Best score</dt><dd id="stat-score">—</dd></div>
+            <div class="stats-tile"><dt>Fewest moves</dt><dd id="stat-moves">—</dd></div>
+          </dl>
+          <p class="panel__note">Kept in this browser. Nothing leaves the table.</p>
+          <div class="modal__actions">
+            <button type="button" class="btn btn--ghost" id="stats-reset">Reset statistics</button>
+          </div>
+        </div>
+        <button type="button" class="art-panel__back" id="stats-done" data-close aria-label="Back to game">Back</button>
+      </div>
+    </div>
+
+    <div class="win modal deal-modal" id="deal" hidden>
+      <div class="win__panel modal-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="deal-title">
+        <header class="panel__head">
+          <h2 id="deal-title" class="panel__title">New game</h2>
+        </header>
+        <div class="panel__body">
+          <p class="panel__sub" id="deal-note">
+            Difficulty sets the draw and the stock passes.
+          </p>
+          <fieldset class="choice-list">
+            <legend class="choice-list__legend">Difficulty</legend>
+            <label class="choice">
+              <input type="radio" name="deal-difficulty" value="easy" checked />
+              <span class="choice__body">
+                <span class="choice__title">Easy</span>
+                <span class="choice__desc">Draw 1 with unlimited passes through the stock.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="deal-difficulty" value="medium" />
+              <span class="choice__body">
+                <span class="choice__title">Medium</span>
+                <span class="choice__desc">Draw 3 with three passes through the stock.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="deal-difficulty" value="hard" />
+              <span class="choice__body">
+                <span class="choice__title">Hard</span>
+                <span class="choice__desc">Draw 3 with one pass through the stock. No recycling.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+        </div>
+        <button type="button" class="art-panel__back art-panel__deal" id="deal-start">Deal</button>
+      </div>
+    </div>
+
+    <div class="win modal" id="settings" hidden>
+      <div class="win__panel modal-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <header class="panel__head">
+          <h2 id="settings-title" class="panel__title">Settings</h2>
+        </header>
+        <div class="panel__body">
+          <p class="panel__sub settings-note" id="settings-note">
+            The deal applies to your next game.
+          </p>
+          <fieldset class="choice-list">
+            <legend class="choice-list__legend">Difficulty</legend>
+            <label class="choice">
+              <input type="radio" name="settings-difficulty" value="easy" />
+              <span class="choice__body">
+                <span class="choice__title">Easy</span>
+                <span class="choice__desc">Draw 1 with unlimited passes through the stock.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="settings-difficulty" value="medium" />
+              <span class="choice__body">
+                <span class="choice__title">Medium</span>
+                <span class="choice__desc">Draw 3 with three passes through the stock.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="settings-difficulty" value="hard" />
+              <span class="choice__body">
+                <span class="choice__title">Hard</span>
+                <span class="choice__desc">Draw 3 with one pass through the stock. No recycling.</span>
+              </span>
+              <span class="choice__check" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+          <fieldset class="choice-list settings-sound">
+            <legend class="choice-list__legend">Sound</legend>
+            <label class="switch">
+              <span class="switch__body">
+                <span class="choice__title">Game sounds</span>
+                <span class="choice__desc">Card moves, flips, hints and table feedback.</span>
+              </span>
+              <input type="checkbox" id="settings-sound" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+          </fieldset>
+        </div>
+        <button type="button" class="art-panel__back" id="settings-done" data-close>Back</button>
+      </div>
+    </div>
+
+    <div class="win rules-modal" id="rules" hidden>
+      <div class="win__panel rules-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+        <header class="panel__head">
+          <h2 id="rules-title" class="panel__title panel__title--small">How to play</h2>
+        </header>
+        <div class="panel__body">
+          <p class="panel__sub">Classic Klondike Solitaire</p>
+          <div class="rules">
+            <section>
+              <h3>Goal</h3>
+              <p>Move all 52 cards to the four foundations, building each suit from Ace to King.</p>
+            </section>
+            <section>
+              <h3>Tableau</h3>
+              <p>Build columns downward in alternating colors. Only a King may start an empty column. Face-down cards flip automatically when exposed.</p>
+            </section>
+            <section>
+              <h3>Stock and waste</h3>
+              <p>Click the stock to deal. Easy turns one card at a time; Medium and Hard turn three at once. When the stock is empty, click it to recycle the waste; recycling costs 20 points when you draw three.</p>
+              <p>Difficulty sets both the draw and your passes through the stock: Easy is Draw 1 with unlimited passes, Medium is Draw 3 with three passes, and Hard is Draw 3 with a single pass and no recycling. The stock badge shows your current pass.</p>
+            </section>
+            <section>
+              <h3>Scoring</h3>
+              <ul>
+                <li>Waste to tableau: +5</li>
+                <li>Any card to a foundation: +10</li>
+                <li>Revealing a face-down card: +5</li>
+                <li>Recycling in Draw 3: -20</li>
+              </ul>
+            </section>
+            <section>
+              <h3>Controls</h3>
+              <p>Drag cards, or tap a card and then tap a destination. Double-click or double-tap a card to send it to its foundation. Use <strong>Hint</strong> whenever you are stuck. <strong>Undo</strong> (Ctrl+Z) steps back one move, including a new deal.</p>
+            </section>
+          </div>
+        </div>
+        <button type="button" class="art-panel__back" id="rules-done" data-close>Back</button>
+      </div>
+    </div>
+
+    <div class="win modal" id="farewell" hidden>
+      <div class="win__panel modal-panel art-panel" role="dialog" aria-modal="true" aria-labelledby="farewell-title">
+        <header class="panel__head">
+          <h2 id="farewell-title" class="panel__title panel__title--small">Goodbye</h2>
+        </header>
+        <div class="panel__body">
+          <div class="win__seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><use href="#icon-spade" /></svg>
+          </div>
+          <p class="panel__sub">Your game is saved. Close this tab whenever you like, or come back to the table.</p>
+        </div>
+        <button type="button" class="art-panel__back" id="farewell-back" aria-label="Back to menu">Back</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
