@@ -6,9 +6,9 @@ import { animate } from "./motion.js";
 import { cardName } from "./deck.js";
 
 const AUTO_FINISH_STEP_MS = 150;
-const SAVE_KEY = "classic-solitaire:save:v1";
-const STATS_KEY = "classic-solitaire:stats:v1";
-const PREFS_KEY = "classic-solitaire:prefs:v1";
+const SAVE_KEY = "canfield-solitaire:save:v1";
+const STATS_KEY = "canfield-solitaire:stats:v1";
+const PREFS_KEY = "canfield-solitaire:prefs:v1";
 const PRELOAD_MIN_MS = 700;
 const PRELOAD_TIMEOUT_MS = 20000;
 const STAGE_WIDTH = 1600;
@@ -29,10 +29,10 @@ const PRELOAD_IMAGES = [
   "assets/fog/processed/statistics-panel.webp",
 ];
 const RELEASE_UPGRADES = [
-  "The whole game runs in a fixed 16:9 canvas that scales cleanly to any screen.",
-  "The preloader now loads every card, sound and panel before play, with real progress.",
+  "Canfield Solitaire: build from the lead rank and clear the reserve.",
+  "Kings wrap onto Aces in the tableau, and foundations wrap back to Ace.",
+  "Empty tableau piles refill from the reserve automatically.",
   "Hint previews fly the suggested card to its target and back.",
-  "Tall stacks compress so every card stays above the action bar.",
 ];
 
 const prefs = loadPrefs();
@@ -392,7 +392,6 @@ const DIFFICULTY_LABELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 function dealSummary(difficulty) {
   return `${DIFFICULTY_LABELS[difficulty]} · Draw ${DIFFICULTY_RULES[difficulty].drawMode}`;
 }
-
 function syncDealInputs() {
   const difficulty = screen === "game" ? game.difficulty : prefs.difficulty;
 
@@ -783,8 +782,15 @@ function describeHint(hint) {
   const top = game.tableau[hint.target.col].at(-1);
   const subject =
     hint.cards.length > 1 ? `Move the run starting with ${name}` : `Play ${name}`;
+  const from =
+    hint.source.type === "reserve"
+      ? " from the reserve"
+      : hint.source.type === "waste"
+        ? " from the waste"
+        : "";
 
-  return top ? `${subject} onto ${cardName(top)}.` : `${subject} in the empty column.`;
+  if (top) return `${subject}${from} onto ${cardName(top)}.`;
+  return `${subject}${from} onto the empty column.`;
 }
 
 function cardCompletedSet(result) {
@@ -1020,7 +1026,7 @@ function openDeal() {
   els.dealNote.textContent =
     screen === "game"
       ? "This deal replaces the current table."
-      : "Difficulty sets the draw and the stock passes.";
+      : "Difficulty sets how many cards the stock turns.";
   openModal(els.deal, els.dealPanel, els.dealStart);
 }
 

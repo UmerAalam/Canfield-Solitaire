@@ -1,13 +1,16 @@
 import { createDeck, shuffle, colorOf, SUIT_BY_ID } from "./deck.js";
 
-export const WASTE_TO_TABLEAU_SCORE = 5;
-export const FOUNDATION_SCORE = 10;
-export const REVEAL_SCORE = 5;
-export const RECYCLE_PENALTY_DRAW_THREE = 20;
+/** Casino scoring: $5 for every card placed on a foundation. */
+export const FOUNDATION_SCORE = 5;
 
+/**
+ * Difficulty maps to how the stock is flipped. Canfield never limits tableau
+ * play, so only the draw changes: Easy deals one card at a time, Medium
+ * deals three, and Hard deals three with a single pass through the stock.
+ */
 export const DIFFICULTY_RULES = {
   easy: { drawMode: 1, passes: null },
-  medium: { drawMode: 3, passes: 3 },
+  medium: { drawMode: 3, passes: null },
   hard: { drawMode: 3, passes: 1 },
 };
 export const DIFFICULTIES = Object.keys(DIFFICULTY_RULES);
@@ -24,8 +27,18 @@ function normalizeState(state) {
   return copy;
 }
 
+/** Ranks descend with an Ace-to-King wrap: A -> K -> Q -> ... -> A. */
+export function prevRank(rank) {
+  return rank === 1 ? 13 : rank - 1;
+}
+
+/** Ranks climb with a King-to-Ace wrap: K -> A -> 2 -> ... -> K. */
+export function nextRank(rank) {
+  return rank === 13 ? 1 : rank + 1;
+}
+
 /**
- * Pure Klondike rules engine. Holds no DOM references so the same code can
+ * Pure Canfield rules engine. Holds no DOM references so the same code can
  * run in the browser and under Node's test runner.
  */
 export class Game {
@@ -49,22 +62,35 @@ export class Game {
       throw new Error("A deck must contain exactly 52 cards.");
     }
 
-    const tableau = [[], [], [], [], [], [], []];
-    let index = 0;
+    // The first card dealt lands on a foundation and sets the lead rank;
+    // every foundation then builds up by suit from that rank.
+    const foundations = [[], [], [], []];
+    const lead = cards[0];
+    lead.faceUp = true;
+    foundations[0].push(lead);
 
-    for (let col = 0; col < 7; col += 1) {
-      for (let row = 0; row <= col; row += 1) {
-        const card = cards[index];
-        index += 1;
-        card.faceUp = row === col;
-        tableau[col].push(card);
-      }
+    const tableau = [[], [], [], []];
+    let index = 1;
+    for (let col = 0; col < 4; col += 1) {
+      const card = cards[index];
+      index += 1;
+      card.faceUp = true;
+      tableau[col].push(card);
+    }
+
+    const reserve = [];
+    for (let i = 0; i < 13; i += 1) {
+      const card = cards[index];
+      index += 1;
+      card.faceUp = i === 12;
+      reserve.push(card);
     }
 
     return {
       stock: cards.slice(index),
       waste: [],
-      foundations: [[], [], [], []],
+      reserve,
+      foundations,
       tableau,
       score: 0,
       moves: 0,
@@ -103,6 +129,10 @@ export class Game {
     return this.state.waste;
   }
 
+  get reserve() {
+    return this.state.reserve;
+  }
+
   get foundations() {
     return this.state.foundations;
   }
@@ -133,6 +163,20 @@ export class Game {
 
   get canUndo() {
     return this.undoStack.length > 0;
+  }
+
+  /** The rank every foundation starts from, set by the lead card. */
+  leadRank() {
+    for (const pile of this.state.foundations) {
+      if (pile.length) return pile[0].rank;
+    }
+    return null;
+  }
+
+  suitOnFoundations(suit) {
+    return this.state.foundations.some(
+      (pile) => pile.length > 0 && pile[0].suit === suit,
+    );
   }
 
   isWon() {
@@ -174,11 +218,9 @@ export class Game {
       state.stock = state.waste.reverse().map((card) => ({ ...card, faceUp: false }));
       state.waste = [];
       state.passes += 1;
-      if (this.drawMode === 3) {
-        state.score = Math.max(0, state.score - RECYCLE_PENALTY_DRAW_THREE);
-      }
       state.moves += 1;
-      return { ok: true, type: "recycle" };
+      const refilled = this.fillFromReserve();
+      return { ok: true, type: "recycle", refilled };
     }
 
     this.pushUndo();
@@ -193,7 +235,8 @@ export class Game {
     }
 
     state.moves += 1;
-    return { ok: true, type: "draw", cards };
+    const refilled = this.fillFromReserve();
+    return { ok: true, type: "draw", cards, refilled };
   }
 
   /* ------------------------------------------------------------
@@ -202,7 +245,8 @@ export class Game {
 
   /**
    * Returns the cards that a drag would pick up, or null when the source is
-   * not a legal movable unit.
+   * not a legal movable unit. Tableau runs may be picked up from any
+   * face-up card onward, even out of sequence.
    */
   getSourceCards(source) {
     if (!source) return null;
@@ -212,6 +256,11 @@ export class Game {
       return [this.state.waste[this.state.waste.length - 1]];
     }
 
+    if (source.type === "reserve") {
+      if (this.state.reserve.length === 0) return null;
+      return [this.state.reserve[this.state.reserve.length - 1]];
+    }
+
     if (source.type === "tableau") {
       const pile = this.state.tableau[source.col];
       if (!pile || source.index < 0 || source.index >= pile.length) return null;
@@ -219,35 +268,41 @@ export class Game {
       const run = pile.slice(source.index);
       if (!run.every((card) => card.faceUp)) return null;
 
-      for (let i = 0; i < run.length - 1; i += 1) {
-        if (run[i].rank !== run[i + 1].rank + 1) return null;
-        if (colorOf(run[i]) === colorOf(run[i + 1])) return null;
-      }
-
       return run;
     }
 
     return null;
   }
 
+  /**
+   * Tableau builds downward in alternating colors, wrapping King onto Ace.
+   * Empty piles take any movable card while the reserve is empty; when the
+   * reserve still has cards, its top card is required to fill empties, so
+   * dropping onto an empty pile is pointless but harmless.
+   */
   canPlaceOnTableau(card, col) {
     const pile = this.state.tableau[col];
     if (!pile) return false;
-    if (pile.length === 0) return card.rank === 13;
+    if (pile.length === 0) return true;
 
     const top = pile[pile.length - 1];
     return (
-      top.faceUp && top.rank === card.rank + 1 && colorOf(top) !== colorOf(card)
+      top.faceUp &&
+      prevRank(top.rank) === card.rank &&
+      colorOf(top) !== colorOf(card)
     );
   }
 
   canPlaceOnFoundation(card, index) {
     const pile = this.state.foundations[index];
     if (!pile) return false;
-    if (pile.length === 0) return card.rank === 1;
+
+    if (pile.length === 0) {
+      return card.rank === this.leadRank() && !this.suitOnFoundations(card.suit);
+    }
 
     const top = pile[pile.length - 1];
-    return top.suit === card.suit && top.rank + 1 === card.rank;
+    return top.suit === card.suit && nextRank(top.rank) === card.rank;
   }
 
   canDrop(source, target) {
@@ -278,9 +333,11 @@ export class Game {
       }
     }
 
-    if (card.rank === 1) {
+    if (card.rank === this.leadRank()) {
       for (let i = 0; i < foundations.length; i += 1) {
-        if (foundations[i].length === 0) return i;
+        if (foundations[i].length === 0 && !this.suitOnFoundations(card.suit)) {
+          return i;
+        }
       }
     }
 
@@ -295,7 +352,27 @@ export class Game {
     if (source.type === "waste") {
       return [this.state.waste.pop()];
     }
+    if (source.type === "reserve") {
+      return [this.state.reserve.pop()];
+    }
     return this.state.tableau[source.col].splice(source.index);
+  }
+
+  /**
+   * Canfield's required move: whenever a tableau pile is empty and the
+   * reserve still has cards, its top card must fill the gap immediately.
+   * This is automatic and never counts as a move.
+   */
+  fillFromReserve() {
+    if (this.state.reserve.length === 0) return null;
+
+    const empty = this.state.tableau.findIndex((pile) => pile.length === 0);
+    if (empty === -1) return null;
+
+    const card = this.state.reserve.pop();
+    card.faceUp = true;
+    this.state.tableau[empty].push(card);
+    return { col: empty, card };
   }
 
   applyMove(source, target) {
@@ -303,30 +380,17 @@ export class Game {
 
     this.pushUndo();
     const cards = this.removeCards(source);
-    let flipped = null;
 
     if (target.type === "tableau") {
       this.state.tableau[target.col].push(...cards);
-      if (source.type === "waste") {
-        this.state.score += WASTE_TO_TABLEAU_SCORE;
-      }
     } else {
       this.state.foundations[target.index].push(...cards);
       this.state.score += FOUNDATION_SCORE;
     }
 
-    if (source.type === "tableau") {
-      const pile = this.state.tableau[source.col];
-      const top = pile[pile.length - 1];
-      if (top && !top.faceUp) {
-        top.faceUp = true;
-        this.state.score += REVEAL_SCORE;
-        flipped = top;
-      }
-    }
-
     this.state.moves += 1;
-    return { ok: true, cards, flipped };
+    const refilled = this.fillFromReserve();
+    return { ok: true, cards, refilled };
   }
 
   /** Double-click helper: send an exposed single card to a foundation. */
@@ -345,75 +409,67 @@ export class Game {
      ------------------------------------------------------------ */
 
   /**
-   * Suggests the next move. Priorities: foundation, a move that reveals a
-   * face-down card, waste to tableau, any tableau move, then drawing.
+   * Suggests the next move. Priorities: any card to a foundation, tableau
+   * moves that open piles, reserve to tableau, waste to tableau, drawing.
    */
   findHint() {
+    const reserveTop = this.state.reserve.at(-1);
     const wasteTop = this.state.waste.at(-1);
 
-    if (wasteTop) {
-      const foundation = this.findFoundationIndex(wasteTop);
-      if (foundation !== -1) {
-        return hintFor(
-          { type: "waste" },
-          { type: "foundation", index: foundation },
-          [wasteTop],
-          "foundation",
-        );
-      }
-    }
+    for (const [source, cards] of [
+      [reserveTop ? { type: "reserve" } : null, reserveTop],
+      [wasteTop ? { type: "waste" } : null, wasteTop],
+      ...this.state.tableau.map((pile, col) => {
+        const top = pile.at(-1);
+        return [top ? { type: "tableau", col, index: pile.length - 1 } : null, top];
+      }),
+    ]) {
+      if (!source || !cards) continue;
 
-    for (let col = 0; col < 7; col += 1) {
-      const pile = this.state.tableau[col];
-      const top = pile.at(-1);
-      if (!top || !top.faceUp) continue;
-
-      const foundation = this.findFoundationIndex(top);
+      const foundation = this.findFoundationIndex(cards);
       if (foundation !== -1) {
-        return hintFor(
-          { type: "tableau", col, index: pile.length - 1 },
-          { type: "foundation", index: foundation },
-          [top],
-          "foundation",
-        );
+        return hintFor(source, { type: "foundation", index: foundation }, [cards], "foundation");
       }
     }
 
     let fallback = null;
 
-    for (let col = 0; col < 7; col += 1) {
+    for (let col = 0; col < 4; col += 1) {
       const pile = this.state.tableau[col];
 
-      for (let index = pile.length - 1; index >= 0; index -= 1) {
-        if (!pile[index].faceUp) break;
+      // A whole-pile move onto an empty column never helps, so start the
+      // search at the second card.
+      for (let index = pile.length - 1; index >= 1; index -= 1) {
         const run = pile.slice(index);
-
-        for (let targetCol = 0; targetCol < 7; targetCol += 1) {
+        for (let targetCol = 0; targetCol < 4; targetCol += 1) {
           if (targetCol === col) continue;
-          if (!this.canPlaceOnTableau(pile[index], targetCol)) continue;
+          if (!this.canDrop({ type: "tableau", col, index }, { type: "tableau", col: targetCol })) {
+            continue;
+          }
 
           const hint = hintFor(
             { type: "tableau", col, index },
             { type: "tableau", col: targetCol },
             run,
-            index > 0 && !pile[index - 1].faceUp ? "reveal" : "tableau",
+            "tableau",
           );
-
-          if (hint.reason === "reveal") return hint;
           fallback ??= hint;
         }
       }
     }
 
+    if (reserveTop) {
+      for (let col = 0; col < 4; col += 1) {
+        if (this.state.tableau[col].length > 0 && this.canPlaceOnTableau(reserveTop, col)) {
+          return hintFor({ type: "reserve" }, { type: "tableau", col }, [reserveTop], "reserve");
+        }
+      }
+    }
+
     if (wasteTop) {
-      for (let col = 0; col < 7; col += 1) {
-        if (this.canPlaceOnTableau(wasteTop, col)) {
-          return hintFor(
-            { type: "waste" },
-            { type: "tableau", col },
-            [wasteTop],
-            "waste",
-          );
+      for (let col = 0; col < 4; col += 1) {
+        if (this.state.tableau[col].length > 0 && this.canPlaceOnTableau(wasteTop, col)) {
+          return hintFor({ type: "waste" }, { type: "tableau", col }, [wasteTop], "waste");
         }
       }
     }
@@ -431,15 +487,17 @@ export class Game {
   canAutoFinish() {
     if (this.isWon()) return false;
     if (this.state.stock.length || this.state.waste.length) return false;
+    if (this.state.reserve.length) return false;
     return this.state.tableau.every((pile) => pile.every((card) => card.faceUp));
   }
 
   autoFinishStep() {
     if (!this.canAutoFinish()) return null;
 
+    const lead = this.leadRank();
     let best = null;
 
-    for (let col = 0; col < 7; col += 1) {
+    for (let col = 0; col < 4; col += 1) {
       const pile = this.state.tableau[col];
       if (pile.length === 0) continue;
 
@@ -447,15 +505,17 @@ export class Game {
       const foundation = this.findFoundationIndex(card);
       if (foundation === -1) continue;
 
-      if (!best || card.rank < best.card.rank) {
-        best = { col, index: pile.length - 1, card, foundation };
+      // Play the card closest to the lead rank first so nothing blocks later.
+      const distance = (card.rank - lead + 13) % 13;
+      if (!best || distance < best.distance) {
+        best = { col, card, foundation, distance };
       }
     }
 
     if (!best) return null;
 
     const result = this.applyMove(
-      { type: "tableau", col: best.col, index: best.index },
+      { type: "tableau", col: best.col, index: this.state.tableau[best.col].length - 1 },
       { type: "foundation", index: best.foundation },
     );
 
@@ -474,10 +534,17 @@ function hintFor(source, target, cards, reason) {
 export function isValidState(state) {
   if (!state || typeof state !== "object") return false;
   if (!Array.isArray(state.stock) || !Array.isArray(state.waste)) return false;
+  if (!Array.isArray(state.reserve)) return false;
   if (!Array.isArray(state.foundations) || state.foundations.length !== 4) return false;
-  if (!Array.isArray(state.tableau) || state.tableau.length !== 7) return false;
+  if (!Array.isArray(state.tableau) || state.tableau.length !== 4) return false;
 
-  const piles = [state.stock, state.waste, ...state.foundations, ...state.tableau];
+  const piles = [
+    state.stock,
+    state.waste,
+    state.reserve,
+    ...state.foundations,
+    ...state.tableau,
+  ];
   if (!piles.every(Array.isArray)) return false;
 
   const seen = new Set();
@@ -502,7 +569,7 @@ export function isValidState(state) {
     return false;
   }
 
-  for (const pile of state.tableau) {
+  for (const pile of [...state.tableau, ...state.foundations]) {
     let revealed = false;
     for (const card of pile) {
       if (card.faceUp) revealed = true;

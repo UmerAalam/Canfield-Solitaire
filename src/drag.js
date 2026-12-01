@@ -50,15 +50,19 @@ export class DragController {
     if (cardEl && this.table.contains(cardEl)) {
       const pile = cardEl.dataset.pile;
 
-      if (pile === "waste" || pile === "tableau") {
+      if (pile === "waste" || pile === "reserve" || pile === "tableau") {
         let sourceEl = cardEl;
 
-        // Every card in the waste fans out, but only the top card is movable.
-        // Redirect hits on lower fanned cards to the topmost one.
-        if (pile === "waste") {
-          const top = this.game.waste.at(-1);
+        // Only the top card of the waste or reserve is movable. Redirect hits
+        // on lower stacked cards to the topmost one.
+        if (pile === "waste" || pile === "reserve") {
+          const top = (
+            pile === "waste" ? this.game.waste : this.game.reserve
+          ).at(-1);
           const topEl = top
-            ? this.table.querySelector(`.pile--waste .card[data-card-id="${top.id}"]`)
+            ? this.table.querySelector(
+                `.card[data-card-id="${top.id}"][data-pile="${pile}"]`,
+              )
             : null;
           if (topEl) sourceEl = topEl;
         }
@@ -201,6 +205,8 @@ export class DragController {
 
     if (pile === "waste") return { type: "waste" };
 
+    if (pile === "reserve") return { type: "reserve" };
+
     if (pile === "tableau") {
       return {
         type: "tableau",
@@ -233,7 +239,7 @@ export class DragController {
 
     let sourceEls;
 
-    if (pending.source.type === "waste") {
+    if (pending.source.type === "waste" || pending.source.type === "reserve") {
       sourceEls = [pending.el];
     } else {
       const column = pending.el.closest(".column");

@@ -64,5 +64,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, () => {
-  console.log(`Classic Solitaire running at http://localhost:${port}`);
+  console.log(`Canfield Solitaire running at http://localhost:${port}`);
 });

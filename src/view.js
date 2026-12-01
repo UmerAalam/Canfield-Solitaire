@@ -4,6 +4,9 @@ import { animate, stagger } from "./motion.js";
 const TABLEAU_FACE_UP_FAN = 0.3;
 const TABLEAU_FACE_DOWN_FAN = 0.14;
 const WASTE_FAN = 0.17;
+/* The reserve is a side stack: every card shows its edge, top card face up
+   at the bottom of the run. */
+const RESERVE_FAN = 0.2;
 const FACE_SUIT_ROW = { D: 0, H: 1, S: 2, C: 3 };
 
 export class View {
@@ -17,6 +20,7 @@ export class View {
     this.stockPassesEl = document.getElementById("stock-passes");
     this.stockPassesCountEl = document.getElementById("stock-passes-count");
     this.wasteEl = document.getElementById("waste");
+    this.reserveEl = document.getElementById("reserve");
     this.foundationEls = [...document.querySelectorAll('[data-drop="foundation"]')];
     this.columnEls = [...document.querySelectorAll('[data-drop="tableau"]')];
     this.layer = document.getElementById("drag-layer");
@@ -48,10 +52,11 @@ export class View {
   }
 
   paint() {
-    const { stock, waste, foundations, tableau } = this.game.state;
+    const { stock, waste, reserve, foundations, tableau } = this.game.state;
 
     this.paintStock(stock);
     this.paintWaste(waste);
+    this.paintReserve(reserve);
     this.paintFoundations(foundations);
     this.paintTableau(tableau);
   }
@@ -111,6 +116,30 @@ export class View {
     this.wasteEl.setAttribute(
       "aria-label",
       top ? `Waste pile, ${cardName(top)} on top.` : "Waste pile, empty.",
+    );
+  }
+
+  paintReserve(cards) {
+    const fragment = document.createDocumentFragment();
+
+    cards.forEach((card, index) => {
+      const el = this.createCard(card, {
+        pile: "reserve",
+        pickable: index === cards.length - 1,
+      });
+      el.style.setProperty("--stack", String(index * RESERVE_FAN));
+      fragment.append(el);
+    });
+
+    this.reserveEl.replaceChildren(fragment);
+    this.reserveEl.classList.toggle("is-empty", cards.length === 0);
+
+    const top = cards.at(-1);
+    this.reserveEl.setAttribute(
+      "aria-label",
+      top
+        ? `Reserve pile, ${cards.length} cards, ${cardName(top)} on top.`
+        : "Reserve pile, empty.",
     );
   }
 
@@ -227,11 +256,14 @@ export class View {
     this.fanSpace = available;
     this.fanSpaceScaled = available * scale;
 
-    for (const column of this.columnEls) {
-      const cards = column.querySelectorAll(".card");
+    // Columns and the reserve stack share the space below the top row, so the
+    // tall side stack fans out until it fits and then stops shrinking.
+    for (const pile of [...this.columnEls, this.reserveEl]) {
+      if (!pile) continue;
+      const cards = pile.querySelectorAll(".card");
       if (cards.length === 0) {
-        column.style.height = "";
-        column.style.removeProperty("--fan-scale");
+        pile.style.height = "";
+        pile.style.removeProperty("--fan-scale");
         continue;
       }
       const last = cards[cards.length - 1];
@@ -239,9 +271,9 @@ export class View {
       const units = Number(last.style.getPropertyValue("--stack")) || 0;
       const fanScale = this.fanScaleFor(units, cardH);
 
-      if (fanScale < 1) column.style.setProperty("--fan-scale", fanScale.toFixed(4));
-      else column.style.removeProperty("--fan-scale");
-      column.style.height = `${cardH + units * cardH * fanScale}px`;
+      if (fanScale < 1) pile.style.setProperty("--fan-scale", fanScale.toFixed(4));
+      else pile.style.removeProperty("--fan-scale");
+      pile.style.height = `${cardH + units * cardH * fanScale}px`;
     }
   }
 
@@ -334,19 +366,18 @@ export class View {
   dealIn() {
     const stockRect = this.stockEl.getBoundingClientRect();
 
-    // Deal row by row, left to right, like a hand coming off the deck.
-    const cards = [...this.table.querySelectorAll(".column .card")]
+    // Fly every dealt card in from the stock: foundations, reserve and the
+    // tableau, in DOM order, like a hand coming off the deck.
+    const cards = [...this.table.querySelectorAll(".card")]
+      .filter((el) => !el.closest(".pile--stock"))
       .map((el) => {
         const rect = el.getBoundingClientRect();
         return {
           el,
-          row: Number(el.dataset.position),
-          col: Number(el.dataset.col),
           dx: stockRect.left - rect.left,
           dy: stockRect.top - rect.top,
         };
-      })
-      .sort((a, b) => a.row - b.row || a.col - b.col);
+      });
 
     if (cards.length === 0) return;
 
@@ -652,6 +683,10 @@ export class View {
       const top = this.wasteEl.querySelector(".card:last-child");
       return top ? [top] : [];
     }
+    if (source.type === "reserve") {
+      const top = this.reserveEl?.querySelector(".card:last-child");
+      return top ? [top] : [];
+    }
     const column = this.columnEls[source.col];
     if (!column) return [];
     return [...column.querySelectorAll(".card")].filter(
@@ -662,6 +697,9 @@ export class View {
   hintSourceElement(source) {
     if (source.type === "waste") {
       return this.wasteEl.querySelector(".card:last-child");
+    }
+    if (source.type === "reserve") {
+      return this.reserveEl?.querySelector(".card:last-child") ?? null;
     }
     const column = this.columnEls[source.col];
     return column?.querySelector(`.card[data-position="${source.index}"]`) ?? null;

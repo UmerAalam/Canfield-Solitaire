@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#0b1a55" />
     <meta
       name="description"
-      content="Classic Klondike Solitaire in royal blue. Hints, undo, statistics and a saved deal."
+      content="Canfield Solitaire in royal blue. Hints, undo, statistics and a saved deal."
     />
-    <title>Classic Solitaire — FOG</title>
+    <title>Canfield Solitaire — FOG</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
@@ -206,7 +206,7 @@
       </symbol>
     </svg>
 
-    <div class="screen preloader" id="preloader" aria-label="Loading Classic Solitaire">
+    <div class="screen preloader" id="preloader" aria-label="Loading Canfield Solitaire">
       <div class="preloader__content">
         <div class="logo logo--preloader" aria-hidden="true">
           <img src="assets/fog/processed/game-icon.webp" alt="" draggable="false" />
@@ -227,7 +227,7 @@
         <p class="preloader__status" id="preloader-status">Loading&hellip;</p>
       </div>
 
-      <p class="version">v1.1.0 Classic Solitaire FOG Copyright</p>
+      <p class="version">v1.2.0 Canfield Solitaire FOG Copyright</p>
     </div>
 
     <section class="screen home" id="home" aria-label="Main menu" hidden>
@@ -248,7 +248,7 @@
 
       <div class="menu">
         <div class="logo logo--menu">
-          <img src="assets/fog/processed/game-icon.webp" alt="Classic Solitaire" draggable="false" />
+          <img src="assets/fog/processed/game-icon.webp" alt="Canfield Solitaire" draggable="false" />
         </div>
 
         <div class="menu__primary">
@@ -277,11 +277,11 @@
         </nav>
       </div>
 
-      <button type="button" class="version version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.1.0 Classic Solitaire FOG Copyright</button>
+      <button type="button" class="version version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.2.0 Canfield Solitaire FOG Copyright</button>
     </section>
 
     <aside class="release-notes" id="release-notes" popover aria-labelledby="release-notes-title">
-      <h2 id="release-notes-title">Release notes <span>v1.1.0</span></h2>
+      <h2 id="release-notes-title">Release notes <span>v1.2.0</span></h2>
       <ul id="release-notes-list"></ul>
     </aside>
 
@@ -361,13 +361,16 @@
         </div>
 
         <div class="table__tableau" id="tableau">
+          <div
+            class="pile pile--reserve"
+            id="reserve"
+            data-drop="reserve"
+            aria-label="Reserve pile"
+          ></div>
           <div class="column" data-drop="tableau" data-col="0" aria-label="Column 1"></div>
           <div class="column" data-drop="tableau" data-col="1" aria-label="Column 2"></div>
           <div class="column" data-drop="tableau" data-col="2" aria-label="Column 3"></div>
           <div class="column" data-drop="tableau" data-col="3" aria-label="Column 4"></div>
-          <div class="column" data-drop="tableau" data-col="4" aria-label="Column 5"></div>
-          <div class="column" data-drop="tableau" data-col="5" aria-label="Column 6"></div>
-          <div class="column" data-drop="tableau" data-col="6" aria-label="Column 7"></div>
         </div>
 
         <p class="table__hint">
@@ -397,7 +400,7 @@
         </nav>
       </div>
 
-      <button type="button" class="version version--game version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.1.0 Classic Solitaire FOG Copyright</button>
+      <button type="button" class="version version--game version--trigger" popovertarget="release-notes" popovertargetaction="show">v1.2.0 Canfield Solitaire FOG Copyright</button>
     </div>
 
     <div class="drag-layer" id="drag-layer" aria-hidden="true"></div>
@@ -456,7 +459,7 @@
         </header>
         <div class="panel__body">
           <p class="panel__sub" id="deal-note">
-            Difficulty sets the draw and the stock passes.
+            Difficulty sets how many cards the stock turns.
           </p>
           <fieldset class="choice-list">
             <legend class="choice-list__legend">Difficulty</legend>
@@ -472,7 +475,7 @@
               <input type="radio" name="deal-difficulty" value="medium" />
               <span class="choice__body">
                 <span class="choice__title">Medium</span>
-                <span class="choice__desc">Draw 3 with three passes through the stock.</span>
+                <span class="choice__desc">Draw 3 with unlimited passes through the stock.</span>
               </span>
               <span class="choice__check" aria-hidden="true"></span>
             </label>
@@ -480,7 +483,7 @@
               <input type="radio" name="deal-difficulty" value="hard" />
               <span class="choice__body">
                 <span class="choice__title">Hard</span>
-                <span class="choice__desc">Draw 3 with one pass through the stock. No recycling.</span>
+                <span class="choice__desc">Draw 3 with a single pass through the stock. No recycling.</span>
               </span>
               <span class="choice__check" aria-hidden="true"></span>
             </label>
@@ -513,7 +516,7 @@
               <input type="radio" name="settings-difficulty" value="medium" />
               <span class="choice__body">
                 <span class="choice__title">Medium</span>
-                <span class="choice__desc">Draw 3 with three passes through the stock.</span>
+                <span class="choice__desc">Draw 3 with unlimited passes through the stock.</span>
               </span>
               <span class="choice__check" aria-hidden="true"></span>
             </label>
@@ -521,7 +524,7 @@
               <input type="radio" name="settings-difficulty" value="hard" />
               <span class="choice__body">
                 <span class="choice__title">Hard</span>
-                <span class="choice__desc">Draw 3 with one pass through the stock. No recycling.</span>
+                <span class="choice__desc">Draw 3 with a single pass through the stock. No recycling.</span>
               </span>
               <span class="choice__check" aria-hidden="true"></span>
             </label>
@@ -548,28 +551,33 @@
           <h2 id="rules-title" class="panel__title panel__title--small">How to play</h2>
         </header>
         <div class="panel__body">
-          <p class="panel__sub">Classic Klondike Solitaire</p>
+          <p class="panel__sub">Canfield Solitaire</p>
           <div class="rules">
             <section>
               <h3>Goal</h3>
-              <p>Move all 52 cards to the four foundations, building each suit from Ace to King.</p>
+              <p>Move all 52 cards to the four foundations, building each suit up from the lead rank, wrapping from King back to Ace.</p>
+            </section>
+            <section>
+              <h3>The lead rank</h3>
+              <p>One card is dealt to a foundation at the start and sets the lead rank. Every foundation builds up by suit starting from that rank &mdash; if a five leads, the six of each suit goes up next, and the four of a completed suit sits on the King.</p>
             </section>
             <section>
               <h3>Tableau</h3>
-              <p>Build columns downward in alternating colors. Only a King may start an empty column. Face-down cards flip automatically when exposed.</p>
+              <p>Build the four tableau piles downward in alternating colors, wrapping a King onto an Ace. Move face-up cards together; a run may be picked up from any card onward. The reserve cannot be topped up &mdash; cards never return to it.</p>
+            </section>
+            <section>
+              <h3>Reserve</h3>
+              <p>Thirteen cards sit in the reserve; only the top one may be played. Whenever a tableau pile becomes empty, the top reserve card must fill it automatically &mdash; this never counts as a move.</p>
             </section>
             <section>
               <h3>Stock and waste</h3>
-              <p>Click the stock to deal. Easy turns one card at a time; Medium and Hard turn three at once. When the stock is empty, click it to recycle the waste; recycling costs 20 points when you draw three.</p>
-              <p>Difficulty sets both the draw and your passes through the stock: Easy is Draw 1 with unlimited passes, Medium is Draw 3 with three passes, and Hard is Draw 3 with a single pass and no recycling. The stock badge shows your current pass.</p>
+              <p>Click the stock to deal. Easy turns one card at a time; Medium and Hard turn three at once. The top waste card can go to a foundation or the tableau. When the stock runs out, click it to recycle the waste &mdash; Hard allows only one pass.</p>
             </section>
             <section>
               <h3>Scoring</h3>
               <ul>
-                <li>Waste to tableau: +5</li>
-                <li>Any card to a foundation: +10</li>
-                <li>Revealing a face-down card: +5</li>
-                <li>Recycling in Draw 3: -20</li>
+                <li>Any card to a foundation: +5</li>
+                <li>Undo steps back one move</li>
               </ul>
             </section>
             <section>
